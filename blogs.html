@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insights Management Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#f8fafc] font-sans text-slate-800 antialiased">
+
+  <nav class="bg-[#0d1b3e] text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center space-x-3">
+          <span class="font-black text-xl tracking-wider text-white">KRC TOTAL SOLUTIONS</span>
+          <span class="bg-red-600 text-[10px] uppercase px-2 py-0.5 rounded font-extrabold tracking-widest">INTERNAL</span>
+        </div>
+        <div class="flex space-x-4 font-bold text-sm">
+          <a href="index.html" class="text-slate-300 hover:text-white px-3 py-2 transition duration-200">Applications</a>
+          <a href="portfolio.html" class="text-slate-300 hover:text-white px-3 py-2 transition duration-200">Manage Portfolio</a>
+          <a href="blogs.html" class="border-b-2 border-red-500 px-3 py-2 text-white">Manage Blogs</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <section class="lg:col-span-5">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
+          <div class="mb-6">
+            <h1 class="text-2xl font-black text-[#0d1b3e]">Publish Insight Article</h1>
+            <p class="text-slate-500 text-xs mt-1">Compose and register industry-focused analytical updates or system engineering briefs.</p>
+          </div>
+
+          <form id="blog-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 tracking-wider mb-1">Article Title *</label>
+              <input type="text" id="title" required oninput="generateSlug(this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0d1b3e] text-sm font-medium" placeholder="e.g., Optimizing Structured Text inside PLC Loops">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 tracking-wider mb-1">URL Router Slug</label>
+              <input type="text" id="slug" readonly class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 font-mono text-xs focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 tracking-wider mb-1">Author Credit</label>
+              <input type="text" id="author" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0d1b3e] text-sm" value="KRC Engineering Desk">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 tracking-wider mb-1">Article Content *</label>
+              <textarea id="content" rows="6" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#0d1b3e] text-sm font-mono" placeholder="Write full text parameters or details..."></textarea>
+            </div>
+
+            <button type="submit" class="w-full bg-[#0d1b3e] hover:bg-red-600 text-white font-extrabold text-xs uppercase py-3.5 rounded-xl transition-all tracking-wider shadow-md">
+              Broadcast Post
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 space-y-6">
+        <div>
+          <h2 class="text-2xl font-black text-[#0d1b3e]">Live Blog Records</h2>
+          <p class="text-slate-500 text-xs mt-1">Real-time validation log for live articles currently stored inside MongoDB.</p>
+        </div>
+
+        <div id="live-blog-feed" class="space-y-4">
+          <div class="text-center p-12 bg-white rounded-2xl border border-slate-200 text-slate-400 font-medium">
+            Polling active database collection indices...
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND_URL = 'http://localhost:5000/';
+
+    function generateSlug(text) {
+      document.getElementById('slug').value = text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
+    }
+
+    async function loadBlogFeed() {
+      const feed = document.getElementById('live-blog-feed');
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/blogs`);
+        const result = await response.json();
+        if (!result.success) throw new Error(result.error);
+
+        const posts = result.data;
+        if (posts.length === 0) {
+          feed.innerHTML = `<div class="text-center p-12 bg-white rounded-2xl border border-slate-200 text-slate-400 font-medium">No live articles found.</div>`;
+          return;
+        }
+
+        feed.innerHTML = posts.map(post => `
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#0d1b3e] transition duration-200">
+            <div class="flex justify-between items-start">
+              <h3 class="font-extrabold text-slate-900 text-base leading-snug">${post.title}</h3>
+              <span class="text-[10px] text-slate-400 font-mono">${new Date(post.createdAt).toLocaleDateString()}</span>
+            </div>
+            <p class="text-slate-500 text-xs mt-1 font-mono">/blog/${post.slug}</p>
+            <p class="text-slate-600 text-xs mt-3 line-clamp-3 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">${post.content}</p>
+            <div class="text-[11px] font-bold text-[#0d1b3e] mt-3">✍️ Author: ${post.author}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        feed.innerHTML = `<div class="p-6 bg-red-50 text-red-700 rounded-2xl border border-red-200 font-bold text-xs text-center">Network interface polling timeout.</div>`;
+      }
+    }
+
+    document.getElementById('blog-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('title').value,
+        slug: document.getElementById('slug').value,
+        author: document.getElementById('author').value,
+        content: document.getElementById('content').value
+      };
+
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/blogs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const resData = await response.json();
+        if (resData.success) {
+          alert('Article parsed and written to database ledger.');
+          document.getElementById('blog-form').reset();
+          loadBlogFeed();
+        } else {
+          alert(`Error: ${resData.error}`);
+        }
+      } catch (error) {
+        alert('Transmission failed.');
+      }
+    });
+
+    window.onload = loadBlogFeed;
+  </script>
+</body>
+</html>
